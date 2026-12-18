@@ -14,7 +14,7 @@ Run from the repository root with CPython 3.12.
 2. Install dependencies with `python -m pip install -r requirements.txt`.
 3. Run **`python reproduce.py`** to regenerate all three files with seed 42 and run pytest.
 
-Run tests alone with `python -m pytest -q`. Expected result is 5 passing tests.
+Run tests alone with `python -m pytest -q`. Expected result is 37 passing tests.
 For experiments use `python src/matcher/data_gen.py --seed 99 --output scratch-data`.
 The generator reads MATCHER_SEED from the shell if --seed is omitted.
 No .env file is required. Keep credentials out of Git.
@@ -41,4 +41,29 @@ keep output stable. Tests compare two independent runs against each other and
 against the SHA-256 digests in checksums.sha256. Use the specified Python version
 because sampling algorithms can change across Python versions.
 
-The taxonomy, ranking, safety and api packages are reserved for later milestones.
+## Week 2 — skill supply and resume parsing
+
+Run `python -m pytest -q tests/test_normalizer.py` for the parser.
+To try it from the checkout, run `cd src` then start Python.
+
+```python
+from matcher.taxonomy.normalizer import extract_skills
+print(extract_skills("NodeJS, Vue 3, C++, sklearn"))
+# canonical_skills = ['cpp', 'nodejs', 'scikit-learn', 'vue']
+# matched_aliases = {'cpp': ['C++'], 'nodejs': ['NodeJS'],
+#                    'scikit-learn': ['sklearn'], 'vue': ['Vue 3']}
+```
+
+The 89 skills in data/taxonomy.json have 186 spellings including canonical IDs.
+Edit the JSON and restart the process to rebuild the cached index. Conflicting
+aliases raise an error. Longer terms win and punctuation is escaped literally.
+The output preserves distinct raw spellings in first-seen order per skill.
+It ignores the synthetic generator's "Seeking a ... role" phrase. Otherwise
+this is a mention detector. It cannot infer proficiency, negation or distinguish
+every standalone English word such as "go" from a programming language.
+
+Run sql/skill_supply_demand.sql against the Week 2 SQLite sandbox schema.
+Filters in the join conditions preserve zero counts. Distinct IDs avoid double
+counting when both tables contain multiple rows. On large datasets, aggregate
+each child table by skill before joining to avoid a large intermediate result.
+The regression test builds its own in-memory database without personal data.
