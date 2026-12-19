@@ -1,0 +1,6 @@
+{
+  "model_version": "hybrid-v1.0",
+  "weights": {"required": 0.55, "preferred": 0.20, "text": 0.15, "experience": 0.10},
+  "minimum_coverage": 0.5,
+  "cap": 55.0
+}

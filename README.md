@@ -14,7 +14,7 @@ Run from the repository root with CPython 3.12.
 2. Install dependencies with `python -m pip install -r requirements.txt`.
 3. Run **`python reproduce.py`** to regenerate all three files with seed 42 and run pytest.
 
-Run tests alone with `python -m pytest -q`. Expected result is 37 passing tests.
+Run tests alone with `python -m pytest -q`. The suite covers generation, parsing and ranking.
 For experiments use `python src/matcher/data_gen.py --seed 99 --output scratch-data`.
 The generator reads MATCHER_SEED from the shell if --seed is omitted.
 No .env file is required. Keep credentials out of Git.
@@ -67,3 +67,40 @@ Filters in the join conditions preserve zero counts. Distinct IDs avoid double
 counting when both tables contain multiple rows. On large datasets, aggregate
 each child table by skill before joining to avoid a large intermediate result.
 The regression test builds its own in-memory database without personal data.
+
+## Week 3 — compare two rankers
+
+From the checkout, run `python reproduce.py` and `python benchmark.py`.
+The latter validates the frozen file before scoring. Both rankers use the same
+canonical aliases and ascending job ID to break ties. The baseline counts the
+fraction of unique required and preferred keywords found, with equal weight.
+The hybrid policy in config/ranking.json weights required and preferred coverage,
+TF-IDF cosine and experience alignment at 55/20/15/10 percent. Empty requirements
+and unspecified minimum years receive full credit. Years saturate at the minimum.
+When required coverage is below half, the result cannot exceed 55. Breakdown
+points describe the uncapped score. The separate Python lab uses its own 75/25 rule.
+
+### Frozen evaluation v1
+
+Week 2 specified a review plan. This first executable fixture uses synthetic,
+scenario-defined judgments without independent reviewers. Each of the four
+families has a fresh graduate, a two-year candidate and a four-year candidate.
+Each ranks ten jobs. Grade 3 means exact evidence with a project, 2 accepts an
+alternative framework or missing project, 1 marks seniority or support gaps,
+and 0 marks an incompatible core stack. The file includes 24 wrong-stack pairs.
+The TF-IDF vocabulary uses only Week 1 job descriptions (titles and skill fields)
+and the taxonomy. The evaluator passes only resume, experience and job fields
+to the matcher. Never use labels, rationales or IDs as features.
+
+| Ranker | Precision@5 | NDCG@10 |
+|---|---:|---:|
+| Keyword | 0.6667 | 0.8635 |
+| Hybrid | 0.5833 | 0.8611 |
+
+Macro averages over 12 queries. Precision counts grades 2 and 3. NDCG uses
+exponential gain and log2 discount. The hybrid returned 35 relevant top-five
+items out of 60 versus 40 for keywords. Missing-support errors doubled from
+5 to 10. Matching two of three requirements avoids the cap even when a key
+skill is missing. Keep the baseline as the reference while investigating
+role-specific requirements on separate development data. The sample is too
+small and repetitive for a deployment claim. Do not tune against these rows.
