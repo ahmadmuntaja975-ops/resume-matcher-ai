@@ -104,3 +104,32 @@ items out of 60 versus 40 for keywords. Missing-support errors doubled from
 skill is missing. Keep the baseline as the reference while investigating
 role-specific requirements on separate development data. The sample is too
 small and repetitive for a deployment claim. Do not tune against these rows.
+
+## Week 3 — FastAPI
+
+From the checkout with dependencies installed, start the API on loopback.
+
+```sh
+python -m uvicorn matcher.api.main:app --app-dir src
+```
+
+Visit http://127.0.0.1:8000/docs for Swagger UI or /openapi.json for the schema.
+From a second terminal in the checkout run the following (use curl.exe in PowerShell).
+
+```sh
+curl http://127.0.0.1:8000/healthz
+curl -H "Content-Type: application/json" --data-binary @examples/match.json http://127.0.0.1:8000/api/v1/match
+python -m pytest -q tests/test_api.py
+```
+
+For the example, the API reports 56.71 points with Docker missing. The request
+ID is unique and latency_ms is the scoring duration, excluding HTTP overhead.
+A worker loads its own index and fits the vectorizer once during lifespan startup.
+The five example fields are required. Optional minimum_years defaults to zero
+and description defaults to empty. Years must be numeric in [0,100]. The two
+lists combined allow 100 skills, each up to 100 characters. Resume and description
+are limited to 50,000 UTF-8 bytes each. Unknown fields and malformed requests
+return 422. Validation responses omit raw input values.
+
+This is a local exercise. Add authentication, request body limits before JSON
+parsing and monitoring before accepting public traffic. Use synthetic data.
