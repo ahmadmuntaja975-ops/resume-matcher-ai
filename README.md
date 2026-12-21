@@ -133,3 +133,31 @@ return 422. Validation responses omit raw input values.
 
 This is a local exercise. Add authentication, request body limits before JSON
 parsing and monitoring before accepting public traffic. Use synthetic data.
+
+## Week 4 — offline advice and fairness checks
+
+The match API now sanitizes text, flags likely overrides and rejects suspicious
+skill fields. The numeric scorer runs before advice generation. Only recognized
+missing IDs reach a deterministic renderer. The optional proposed object must
+match approved wording and skills exactly. No key, external model or network
+request is used. Logs contain a flag only. Regexes cannot detect every identifier
+or disguised instruction. Use synthetic data and keep HTTP body logging off.
+
+Run `python -m pytest -q tests/test_guardrails.py` for the safety and aggregate
+fairness checks. The four-fifths ratio is a screening statistic. An empty sample
+or zero selections returns 1.0 by lab convention and cannot establish fairness.
+
+### Reproduce the timing sample
+
+Run `python -m uvicorn matcher.api.main:app --app-dir src --port 8765 --no-access-log`
+then `python latency.py` in another terminal. One worker, one persistent HTTP
+client, ten warmups, then 100 sequential synthetic requests. The sample in
+eval/latency_w4.json contains [round-trip ms, handler ms] per row.
+
+| Nearest-rank metric | p50 | p95 | p99 |
+|---|---:|---:|---:|
+| Loopback HTTP (ms) | 2.6903 | 4.5303 | 6.0844 |
+| Handler (ms) | 1.025 | 1.683 | 2.073 |
+
+Handler timing covers sanitization, scoring and tip rendering. This sample
+does not measure concurrent traffic, network distance or a 20-job page.
